@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>人外魔境・新宿決戦 GLSL — JUJUTSU SHINJUKU</title>
+    <style>
+      :root {
+        --ink: #0b0b10;
+        --ink-soft: rgba(11, 11, 16, 0.88);
+        --paper: #f7f6f0;
+        --paper-dim: rgba(247, 246, 240, 0.78);
+        --accent: #ff2448;
+      }
+      * { box-sizing: border-box; user-select: none; }
+      html, body {
+        margin: 0; height: 100%; overflow: hidden;
+        background: #0b0b10; color: var(--paper);
+        font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', Georgia, serif;
+      }
+      #gl {
+        position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+        cursor: crosshair; touch-action: none;
+      }
+      .hidden { display: none !important; }
+
+      /* Responsive Top Bar (zero overlap at ANY viewport width!) */
+      #top-bar {
+        position: fixed; top: 12px; left: 14px; right: 14px; z-index: 7;
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+        pointer-events: none;
+      }
+      #left-hud {
+        display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto;
+      }
+      #fps {
+        display: inline-block; width: fit-content;
+        padding: 4px 10px; background: var(--ink); color: var(--paper);
+        border: 2px solid var(--paper); box-shadow: 3px 3px 0 var(--ink);
+        font: 700 12px/1.1 'Consolas', 'Segoe UI', monospace; letter-spacing: 0.08em;
+      }
+      #combo {
+        font: 900 32px/1 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+        color: var(--paper);
+        -webkit-text-stroke: 2px var(--ink);
+        paint-order: stroke fill;
+        text-shadow: 3px 3px 0 var(--ink);
+        letter-spacing: 0.04em;
+        transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #combo.pop { transform: scale(1.22); }
+      #combo small { font-size: 13px; letter-spacing: 0.16em; margin-left: 4px; }
+
+      /* Center Boss HP Meter (shrinks smoothly on narrow screens) */
+      #city-wrap {
+        flex: 1 1 280px; max-width: 440px; min-width: 210px;
+      }
+      #city-head {
+        display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+        padding: 5px 10px; background: var(--paper); color: var(--ink);
+        border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
+        font-size: 12px; font-weight: 900; letter-spacing: 0.05em;
+        white-space: nowrap;
+      }
+      #city-lbl { overflow: hidden; text-overflow: ellipsis; }
+      #city-pct { font-family: 'Consolas', monospace; font-size: 12.5px; flex-shrink: 0; }
+      #city-track {
+        margin-top: 4px; height: 9px; background: var(--paper);
+        border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); overflow: hidden;
+      }
+      #city-fill {
+        height: 100%; width: 100%;
+        background: linear-gradient(90deg, #9c0d24 0%, #e0203c 65%, #ff5a44 100%);
+        transition: width 0.22s ease-out;
+      }
+
+      /* Floating Manga Damage Numbers */
+      #dmg-layer {
+        position: fixed; inset: 0; z-index: 6; pointer-events: none; overflow: hidden;
+      }
+      .dmg-pop {
+        position: absolute; left: 50%; top: 38%;
+        transform: translate(-50%, -50%);
+        text-align: center; white-space: nowrap;
+        font: 900 38px/1 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+        color: var(--paper);
+        -webkit-text-stroke: 2.5px var(--ink);
+        paint-order: stroke fill;
+        text-shadow: 4px 4px 0 var(--ink);
+        animation: dmgFloat 0.95s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+      }
+      .dmg-pop .dlbl {
+        display: block; font-size: 14px; letter-spacing: 0.14em; margin-bottom: 2px;
+      }
+      @keyframes dmgFloat {
+        0%   { opacity: 0; transform: translate(-50%, -20%) scale(0.7); }
+        16%  { opacity: 1; transform: translate(-50%, -55%) scale(1.16); }
+        75%  { opacity: 1; transform: translate(-50%, -88%) scale(1.0); }
+        100% { opacity: 0; transform: translate(-50%, -125%) scale(0.92); }
+      }
+
+      /* Top-Right Controls */
+      #controls {
+        display: flex; gap: 6px; align-items: center; flex: 0 0 auto; pointer-events: auto;
+      }
+      #controls button {
+        cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+        padding: 6px 10px; background: var(--paper); color: var(--ink);
+        border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
+        font: 700 11.5px/1.1 'Segoe UI', 'Meiryo', sans-serif; white-space: nowrap;
+        transition: transform 0.12s, background 0.14s, color 0.14s;
+      }
+      #controls button:hover { transform: translate(-1px, -1px); background: #fff; }
+      #controls button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+      #cam-btn .dot { width: 8px; height: 8px; border-radius: 50%; background: #888; border: 1px solid var(--ink); }
+      #cam-btn.on { background: var(--ink); color: var(--paper); }
+      #cam-btn.on .dot { background: #4cff78; box-shadow: 0 0 8px #4cff78; }
+
+      /* Authentic Vertical Manga Narration Box (single vertical column, never wraps!) */
+      #manga-box {
+        position: fixed; top: 68px; right: 18px; z-index: 6; pointer-events: none;
+        writing-mode: vertical-rl; text-orientation: upright;
+        background: var(--paper); color: var(--ink);
+        border: 3px solid var(--ink);
+        outline: 1.5px solid var(--ink); outline-offset: -6px;
+        box-shadow: 5px 5px 0 var(--ink);
+        padding: 16px 12px;
+        min-height: 150px; max-height: 62vh;
+        display: flex; flex-direction: column; justify-content: center; gap: 5px;
+        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s;
+      }
+      #manga-box.flash { transform: scale(1.06); }
+      #manga-title {
+        font-size: 18px; font-weight: 900; letter-spacing: 0.14em; line-height: 1.2;
+        white-space: nowrap;
+      }
+      #manga-sub {
+        font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: #3a3a46;
+        font-family: 'Segoe UI', 'Meiryo', sans-serif; white-space: nowrap;
+      }
+
+      /* Status Toast */
+      #status {
+        position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 6;
+        padding: 6px 16px; max-width: 72vw; text-align: center;
+        background: var(--ink); color: var(--paper);
+        border: 2px solid var(--paper); box-shadow: 3px 3px 0 var(--ink);
+        font: 700 12px/1.3 'Segoe UI', 'Meiryo', sans-serif;
+      }
+      #status.err { background: #6b0f1e; border-color: #ff8ea0; }
+
+      /* Center Charge Bar (during Dekopin / Reversal Red / Shadow Puppet prep) */
+      #charge-wrap {
+        position: fixed; bottom: 148px; left: 50%; transform: translateX(-50%); z-index: 6;
+        width: 290px; text-align: center; pointer-events: none;
+      }
+      #charge-lbl {
+        display: inline-block; padding: 3px 12px; margin-bottom: 5px;
+        background: var(--paper); color: var(--ink);
+        border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);
+        font: 800 12px/1.2 'Segoe UI', 'Meiryo', sans-serif; letter-spacing: 0.08em;
+      }
+      #charge-track {
+        height: 9px; background: var(--ink); border: 2px solid var(--paper);
+        box-shadow: 2px 2px 0 var(--ink); overflow: hidden;
+      }
+      #charge-fill { height: 100%; width: 0%; transition: width 0.05s linear; }
+
+      /* Mode Switch Pill (呪術バトル 7技 ⇄ 十種影法術 9式神) */
+      #mode-switch {
+        position: fixed; bottom: 101px; left: 50%; transform: translateX(-50%); z-index: 7;
+        display: inline-flex; gap: 4px; padding: 4px;
+        background: var(--paper); border: 2.5px solid var(--ink);
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+      .mode-btn {
+        cursor: pointer; border: 0; padding: 5px 14px;
+        background: transparent; color: #363642;
+        font: 800 12px/1.1 'Segoe UI', 'Meiryo', sans-serif; letter-spacing: 0.06em;
+        transition: background 0.14s, color 0.14s;
+      }
+      .mode-btn:hover { color: var(--ink); }
+      .mode-btn.on { background: var(--ink); color: var(--paper); }
+
+      /* Bottom Technique Dock (High-Contrast Manga Ink Cards) */
+      #dock {
+        position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 7;
+        display: flex; gap: 5px; width: min(1080px, 97vw);
+        padding: 4px; background: var(--ink); border: 2px solid var(--paper);
+        box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+      }
+      .card {
+        position: relative; flex: 1 1 0; min-width: 0; cursor: pointer;
+        padding: 7px 5px 6px; text-align: center;
+        background: var(--paper); color: var(--ink);
+        border: 2px solid var(--ink);
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+        transition: transform 0.12s, background 0.14s, color 0.14s, opacity 0.14s, box-shadow 0.14s;
+      }
+      .card:hover { transform: translateY(-2px); background: #fff; }
+      .card.ready {
+        background: var(--ink); color: var(--paper);
+        box-shadow: inset 0 0 0 2px var(--c, #ff2448);
+      }
+      .card.casting {
+        background: var(--ink); color: var(--paper);
+        transform: translateY(-3px);
+        box-shadow: 0 0 18px var(--c, #ff2448), inset 0 0 0 2px var(--c, #ff2448);
+      }
+      .card.locked { opacity: 0.34; pointer-events: none; filter: grayscale(0.7); }
+      .card .k {
+        position: absolute; top: 3px; left: 5px;
+        font: 800 10px/1 'Consolas', monospace; opacity: 0.58;
+      }
+      .card .emo { font-size: 16px; line-height: 1.1; }
+      .card .nm {
+        font: 900 11px/1.15 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+      }
+      .card .sg {
+        font: 700 9px/1.15 'Segoe UI', 'Meiryo', sans-serif; opacity: 0.72;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+      }
+
+      /* Webcam PIP (Bottom-Right above dock when Camera ON) */
+      #cam-pip {
+        position: fixed; right: 16px; bottom: 112px; z-index: 7;
+        width: 224px; aspect-ratio: 4 / 3; overflow: hidden;
+        background: var(--ink); border: 3px solid var(--ink);
+        outline: 1.5px solid var(--paper); outline-offset: -4px;
+        box-shadow: 5px 5px 0 var(--ink);
+      }
+      #cam-pip video, #cam-pip canvas {
+        position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+        transform: scaleX(-1);
+      }
+      #cam-pip video { opacity: 0.45; filter: grayscale(0.85) contrast(1.2); }
+      #cam-pose {
+        position: absolute; left: 6px; bottom: 6px; z-index: 2;
+        padding: 2px 8px; background: var(--paper); color: var(--ink);
+        border: 1.5px solid var(--ink);
+        font: 800 11px/1.2 'Segoe UI', 'Meiryo', sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+
+    <header id="top-bar">
+      <div id="left-hud">
+        <div id="fps">60 FPS · GLSL</div>
+        <div id="combo" class="hidden">0<small>HIT</small></div>
+      </div>
+
+      <div id="city-wrap">
+        <div id="city-head">
+          <span id="city-lbl">特級呪霊・両面呪骸</span>
+          <span id="city-pct">10,000 / 10,000</span>
+        </div>
+        <div id="city-track"><div id="city-fill"></div></div>
+      </div>
+
+      <div id="controls">
+        <button id="cam-btn"><span class="dot"></span>カメラ手印: OFF</button>
+        <button id="snd-btn">🔊 音ON</button>
+        <button id="dbg-btn" title="DEBUG_MODE 切替 (Dキー)">🖋 マンガ</button>
+        <button id="rst-btn">↺ 復活・修復</button>
+      </div>
+    </header>
+
+    <div id="dmg-layer"></div>
+
+    <aside id="manga-box">
+      <div id="manga-title">人外魔境・新宿決戦</div>
+      <div id="manga-sub">SHINJUKU SHOWDOWN</div>
+    </aside>
+
+    <div id="status" class="hidden"></div>
+
+    <div id="charge-wrap" class="hidden">
+      <div id="charge-lbl">術式充填中...</div>
+      <div id="charge-track"><div id="charge-fill"></div></div>
+    </div>
+
+    <div id="mode-switch" role="tablist" aria-label="術式モード切替">
+      <button id="mode-jujutsu" class="mode-btn on" role="tab" aria-selected="true">⚔️ 呪術バトル (7技)</button>
+      <button id="mode-shadows" class="mode-btn" role="tab" aria-selected="false">🌑 十種影法術 (9式神)</button>
+    </div>
+
+    <nav id="dock"></nav>
+
+    <div id="cam-pip" class="hidden">
+      <video id="cam-video" playsinline muted></video>
+      <canvas id="cam-ov"></canvas>
+      <div id="cam-pose">手を映してください</div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
