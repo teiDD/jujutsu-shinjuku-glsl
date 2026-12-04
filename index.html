@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>人外魔境・新宿決戦 GLSL — JUJUTSU SHINJUKU</title>
+    <style>:root{--ink:#0b0b10;--ink-soft:#0b0b10e0;--paper:#f7f6f0;--paper-dim:#f7f6f0c7;--accent:#ff2448}*{box-sizing:border-box;-webkit-user-select:none;user-select:none}html,body{height:100%;color:var(--paper);background:#0b0b10;margin:0;font-family:Hiragino Mincho ProN,Yu Mincho,Noto Serif JP,Georgia,serif;overflow:hidden}#gl{cursor:crosshair;touch-action:none;width:100%;height:100%;display:block;position:fixed;inset:0}.hidden{display:none!important}#top-bar{z-index:7;pointer-events:none;justify-content:space-between;align-items:flex-start;gap:10px;display:flex;position:fixed;top:12px;left:14px;right:14px}#left-hud{flex-direction:column;flex:none;gap:6px;display:flex}#fps{background:var(--ink);width:fit-content;color:var(--paper);border:2px solid var(--paper);box-shadow:3px 3px 0 var(--ink);letter-spacing:.08em;padding:4px 10px;font:700 12px/1.1 Consolas,Segoe UI,monospace;display:inline-block}#combo{color:var(--paper);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--ink);letter-spacing:.04em;font:900 32px/1 Hiragino Mincho ProN,Yu Mincho,serif;transition:transform .14s cubic-bezier(.22,1,.36,1)}#combo.pop{transform:scale(1.22)}#combo small{letter-spacing:.16em;margin-left:4px;font-size:13px}#city-wrap{flex:280px;min-width:210px;max-width:440px}#city-head{background:var(--paper);color:var(--ink);border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);letter-spacing:.05em;white-space:nowrap;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 10px;font-size:12px;font-weight:900;display:flex}#city-lbl{text-overflow:ellipsis;overflow:hidden}#city-pct{flex-shrink:0;font-family:Consolas,monospace;font-size:12.5px}#city-track{background:var(--paper);border:2px solid var(--ink);height:9px;box-shadow:2px 2px 0 var(--ink);margin-top:4px;overflow:hidden}#city-fill{background:linear-gradient(90deg,#9c0d24 0%,#e0203c 65%,#ff5a44 100%);width:100%;height:100%;transition:width .22s ease-out}#dmg-layer{z-index:6;pointer-events:none;position:fixed;inset:0;overflow:hidden}.dmg-pop{text-align:center;white-space:nowrap;color:var(--paper);-webkit-text-stroke:2.5px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink);font:900 38px/1 Hiragino Mincho ProN,Yu Mincho,serif;animation:.95s cubic-bezier(.2,.85,.3,1) forwards dmgFloat;position:absolute;top:38%;left:50%;transform:translate(-50%,-50%)}.dmg-pop .dlbl{letter-spacing:.14em;margin-bottom:2px;font-size:14px;display:block}@keyframes dmgFloat{0%{opacity:0;transform:translate(-50%,-20%)scale(.7)}16%{opacity:1;transform:translate(-50%,-55%)scale(1.16)}75%{opacity:1;transform:translate(-50%,-88%)scale(1)}to{opacity:0;transform:translate(-50%,-125%)scale(.92)}}#controls{pointer-events:auto;flex:none;align-items:center;gap:6px;display:flex}#controls button{cursor:pointer;background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);white-space:nowrap;align-items:center;gap:5px;padding:6px 10px;font:700 11.5px/1.1 Segoe UI,Meiryo,sans-serif;transition:transform .12s,background .14s,color .14s;display:inline-flex}#controls button:hover{background:#fff;transform:translate(-1px,-1px)}#controls button:active{box-shadow:1px 1px 0 var(--ink);transform:translate(1px,1px)}#cam-btn .dot{border:1px solid var(--ink);background:#888;border-radius:50%;width:8px;height:8px}#cam-btn.on{background:var(--ink);color:var(--paper)}#cam-btn.on .dot{background:#4cff78;box-shadow:0 0 8px #4cff78}#manga-box{z-index:6;pointer-events:none;writing-mode:vertical-rl;text-orientation:upright;background:var(--paper);color:var(--ink);border:3px solid var(--ink);outline:1.5px solid var(--ink);outline-offset:-6px;box-shadow:5px 5px 0 var(--ink);flex-direction:column;justify-content:center;gap:5px;min-height:150px;max-height:62vh;padding:16px 12px;transition:transform .16s cubic-bezier(.22,1,.36,1),border-color .2s;display:flex;position:fixed;top:68px;right:18px}#manga-box.flash{transform:scale(1.06)}#manga-title{letter-spacing:.14em;white-space:nowrap;font-size:18px;font-weight:900;line-height:1.2}#manga-sub{letter-spacing:.12em;color:#3a3a46;white-space:nowrap;font-family:Segoe UI,Meiryo,sans-serif;font-size:10px;font-weight:700}#status{z-index:6;text-align:center;background:var(--ink);max-width:72vw;color:var(--paper);border:2px solid var(--paper);box-shadow:3px 3px 0 var(--ink);padding:6px 16px;font:700 12px/1.3 Segoe UI,Meiryo,sans-serif;position:fixed;top:68px;left:50%;transform:translate(-50%)}#status.err{background:#6b0f1e;border-color:#ff8ea0}#charge-wrap{z-index:6;text-align:center;pointer-events:none;width:290px;position:fixed;bottom:148px;left:50%;transform:translate(-50%)}#charge-lbl{background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);letter-spacing:.08em;margin-bottom:5px;padding:3px 12px;font:800 12px/1.2 Segoe UI,Meiryo,sans-serif;display:inline-block}#charge-track{background:var(--ink);border:2px solid var(--paper);height:9px;box-shadow:2px 2px 0 var(--ink);overflow:hidden}#charge-fill{width:0%;height:100%;transition:width 50ms linear}#mode-switch{z-index:7;background:var(--paper);border:2.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink);gap:4px;padding:4px;display:inline-flex;position:fixed;bottom:101px;left:50%;transform:translate(-50%)}.mode-btn{cursor:pointer;color:#363642;letter-spacing:.06em;background:0 0;border:0;padding:5px 14px;font:800 12px/1.1 Segoe UI,Meiryo,sans-serif;transition:background .14s,color .14s}.mode-btn:hover{color:var(--ink)}.mode-btn.on{background:var(--ink);color:var(--paper)}#dock{z-index:7;background:var(--ink);border:2px solid var(--paper);gap:5px;width:min(1080px,97vw);padding:4px;display:flex;position:fixed;bottom:12px;left:50%;transform:translate(-50%);box-shadow:4px 4px #0000008c}.card{cursor:pointer;text-align:center;background:var(--paper);min-width:0;color:var(--ink);border:2px solid var(--ink);flex-direction:column;flex:1 1 0;align-items:center;gap:2px;padding:7px 5px 6px;transition:transform .12s,background .14s,color .14s,opacity .14s,box-shadow .14s;display:flex;position:relative}.card:hover{background:#fff;transform:translateY(-2px)}.card.ready{background:var(--ink);color:var(--paper);box-shadow:inset 0 0 0 2px var(--c,#ff2448)}.card.casting{background:var(--ink);color:var(--paper);box-shadow:0 0 18px var(--c,#ff2448), inset 0 0 0 2px var(--c,#ff2448);transform:translateY(-3px)}.card.locked{opacity:.34;pointer-events:none;filter:grayscale(.7)}.card .k{opacity:.58;font:800 10px/1 Consolas,monospace;position:absolute;top:3px;left:5px}.card .emo{font-size:16px;line-height:1.1}.card .nm{white-space:nowrap;text-overflow:ellipsis;max-width:100%;font:900 11px/1.15 Hiragino Mincho ProN,Yu Mincho,serif;overflow:hidden}.card .sg{opacity:.72;white-space:nowrap;text-overflow:ellipsis;max-width:100%;font:700 9px/1.15 Segoe UI,Meiryo,sans-serif;overflow:hidden}#cam-pip{z-index:7;aspect-ratio:4/3;background:var(--ink);border:3px solid var(--ink);outline:1.5px solid var(--paper);outline-offset:-4px;width:224px;box-shadow:5px 5px 0 var(--ink);position:fixed;bottom:112px;right:16px;overflow:hidden}#cam-pip video,#cam-pip canvas{object-fit:cover;width:100%;height:100%;position:absolute;inset:0;transform:scaleX(-1)}#cam-pip video{opacity:.45;filter:grayscale(.85)contrast(1.2)}#cam-pose{z-index:2;background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);padding:2px 8px;font:800 11px/1.2 Segoe UI,Meiryo,sans-serif;position:absolute;bottom:6px;left:6px}</style>
+    <script type="module" crossorigin src="./assets/index-BeIj70Wi.js"></script>
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+
+    <header id="top-bar">
+      <div id="left-hud">
+        <div id="fps">60 FPS · GLSL</div>
+        <div id="combo" class="hidden">0<small>HIT</small></div>
+      </div>
+
+      <div id="city-wrap">
+        <div id="city-head">
+          <span id="city-lbl">特級呪霊・両面呪骸</span>
+          <span id="city-pct">10,000 / 10,000</span>
+        </div>
+        <div id="city-track"><div id="city-fill"></div></div>
+      </div>
+
+      <div id="controls">
+        <button id="cam-btn"><span class="dot"></span>カメラ手印: OFF</button>
+        <button id="snd-btn">🔊 音ON</button>
+        <button id="dbg-btn" title="DEBUG_MODE 切替 (Dキー)">🖋 マンガ</button>
+        <button id="rst-btn">↺ 復活・修復</button>
+      </div>
+    </header>
+
+    <div id="dmg-layer"></div>
+
+    <aside id="manga-box">
+      <div id="manga-title">人外魔境・新宿決戦</div>
+      <div id="manga-sub">SHINJUKU SHOWDOWN</div>
+    </aside>
+
+    <div id="status" class="hidden"></div>
+
+    <div id="charge-wrap" class="hidden">
+      <div id="charge-lbl">術式充填中...</div>
+      <div id="charge-track"><div id="charge-fill"></div></div>
+    </div>
+
+    <div id="mode-switch" role="tablist" aria-label="術式モード切替">
+      <button id="mode-jujutsu" class="mode-btn on" role="tab" aria-selected="true">⚔️ 呪術バトル (7技)</button>
+      <button id="mode-shadows" class="mode-btn" role="tab" aria-selected="false">🌑 十種影法術 (9式神)</button>
+    </div>
+
+    <nav id="dock"></nav>
+
+    <div id="cam-pip" class="hidden">
+      <video id="cam-video" playsinline muted></video>
+      <canvas id="cam-ov"></canvas>
+      <div id="cam-pose">手を映してください</div>
+    </div>
+
+  </body>
+</html>
