@@ -1,5 +1,8 @@
 # 人外魔境・新宿決戦 GLSL — Jujutsu Shinjuku GLSL
 
+> ### ▶ [ブラウザで今すぐ遊ぶ / Play Live (GitHub Pages)](https://teidd.github.io/jujutsu-shinjuku-glsl/)
+> *クリックするだけでブラウザ（WebGL2 + カメラ手印 / キーボード `1〜9`・`Tab`・`D`・`R`）でそのまま遊べます！*
+
 Zero-Three.js, pure **WebGL2 / GLSL ES 3.00** raymarched manga-style Nishi-Shinjuku street duel controlled by **30 Hz MediaPipe 3D Hand Landmarks** (`worldLandmarks` + `handedness`) or keyboard / mouse.
 
 - **Pure Procedural GLSL ES 3.00 (2-Stage Ping-Pong MRT)**: Zero meshes, zero external textures, zero Three.js.
