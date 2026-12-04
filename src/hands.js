@@ -363,30 +363,62 @@ export function createHandTracker({ video, canvas, badgeEl, onStatus, onSlash, o
     if (prev && !kind) unlockGrace = Math.max(unlockGrace, 0.16);
   }
 
+  async function probeAsset(url, forbidHtml = true) {
+    try {
+      const r = await fetch(url, { method: 'HEAD' });
+      if (!r.ok) return false;
+      const ct = (r.headers.get('content-type') || '').toLowerCase();
+      if (forbidHtml && ct.includes('text/html')) return false;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function loadModel() {
     if (landmarker) return landmarker;
     onStatus?.('MediaPipe モデル読込中...');
-    let vision;
-    try { vision = await FilesetResolver.forVisionTasks('./mediapipe/wasm'); }
-    catch { vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm'); }
-    const paths = [
-      './mediapipe/hand_landmarker.task',
+
+    const wasmBases = [];
+    if (await probeAsset('./mediapipe/wasm/vision_wasm_internal.js', true)) {
+      wasmBases.push('./mediapipe/wasm');
+    }
+    wasmBases.push(
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm',
+      'https://unpkg.com/@mediapipe/tasks-vision@0.10.32/wasm',
+    );
+
+    const modelPaths = [];
+    if (await probeAsset('./mediapipe/hand_landmarker.task', true)) {
+      modelPaths.push('./mediapipe/hand_landmarker.task');
+    }
+    modelPaths.push(
       'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-    ];
+    );
+
     let err0 = null;
-    for (const modelAssetPath of paths) {
-      for (const delegate of ['GPU', 'CPU']) {
-        try {
-          landmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath, delegate },
-            runningMode: 'VIDEO',
-            numHands: 2,
-            minHandDetectionConfidence: 0.48,
-            minHandPresenceConfidence: 0.40,
-            minTrackingConfidence: 0.36,
-          });
-          return landmarker;
-        } catch (e) { err0 = e; }
+    for (const wasmBase of wasmBases) {
+      let vision;
+      try {
+        vision = await FilesetResolver.forVisionTasks(wasmBase);
+      } catch (e) {
+        err0 = e;
+        continue;
+      }
+      for (const modelAssetPath of modelPaths) {
+        for (const delegate of ['GPU', 'CPU']) {
+          try {
+            landmarker = await HandLandmarker.createFromOptions(vision, {
+              baseOptions: { modelAssetPath, delegate },
+              runningMode: 'VIDEO',
+              numHands: 2,
+              minHandDetectionConfidence: 0.48,
+              minHandPresenceConfidence: 0.40,
+              minTrackingConfidence: 0.36,
+            });
+            return landmarker;
+          } catch (e) { err0 = e; }
+        }
       }
     }
     throw err0 ?? new Error('MediaPipe init failed');
